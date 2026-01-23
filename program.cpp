@@ -365,22 +365,27 @@ struct NetworkWithCapacity1 {
     }
 };
 
-map<string, ParserNode> fromStandardInputNoFormatFile() {
+map<string, ParserNode> fromNormalTextInput(ifstream &iss) {
     int N2, M2;
-    cin >> N2 >> M2;
+    iss >> N2 >> M2;
     map<string, ParserNode> gfa_graph;
     for (int i = 0; i < N2; i++) {
         string name;
         int score;
-        cin >> name >> score;
+        iss >> name >> score;
         gfa_graph[name] = ParserNode{name, "", score, {}};
     }
     for (int i = 0; i < M2; i++) {
         string u, v;
-        cin >> u >> v;
+        iss >> u >> v;
         gfa_graph[u].ngbs.push_back(ParserEdge{v, 'x', 'x', ""});
     }
     return gfa_graph;
+}
+
+bool ends_with(const string &s, const string &suffix) {
+    return s.size() >= suffix.size() &&
+           s.compare(s.size() - suffix.size(), suffix.size(), suffix) == 0;
 }
 
 int32_t main(int32_t argc, char **argv) {
@@ -404,8 +409,12 @@ int32_t main(int32_t argc, char **argv) {
         cerr << "Failed to open file " << filename << endl;
         return 1;
     }
-    map<string, ParserNode> original_graph = parseGraph(stream);
-    // auto original_graph = fromStandardInputNoFormatFile();
+    map<string, ParserNode> original_graph;
+    if (!ends_with(filename, ".gfa")) {
+        original_graph = fromNormalTextInput(stream);
+    } else {
+        original_graph = parseGraph(stream);
+    }
     string source_name = argv[2];
     if (original_graph.find(source_name) == original_graph.end()) {
         cerr << "No vertex in given graph with name " << source_name << endl;
@@ -416,7 +425,6 @@ int32_t main(int32_t argc, char **argv) {
         cerr << "No vertex in given graph with name " << target_name << endl;
         return 1;
     }
-    int source = 0, target = 2;
     NetworkWithCapacity1 network(original_graph, alpha);
     Result res = network.getBest2Paths(source_name, target_name);
     cout << "Optimal score is "
